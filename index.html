@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mis ingresos">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#b8f5d0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Mis ingresos</title>
+<style>
+/* VOICE: herramienta de trabajo, directa, sin adornos
+   IDEA: la libreta del camarero: turnos del mes y hoja de nóminas en el bolsillo
+   PICTURE: calendario del mes con horas por día; total grande sobre el campo menta
+   COLOUR and TYPE: blanco/negro + menta #b8f5d0; Space Grotesk/sistema
+   LAYOUT: una columna, dos pestañas abajo: Turnos e Ingresos */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--mut:light-dark(#5c5c5c,#a3a3a3);--line:light-dark(#e4e4e4,#262626);--field:light-dark(#b8f5d0,#141414);--fink:light-dark(#0b0b0b,#b8f5d0);--mint:#b8f5d0;--card:light-dark(#f4f4f4,#171717)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.hero{padding-top:calc(20px + env(safe-area-inset-top))!important}
+h1,h2,.big{font-family:"Space Grotesk",system-ui,sans-serif}
+h2{font-size:20px;margin:0 0 12px}
+.wrap{max-width:640px;margin:0 auto;padding:0 max(4vw,16px)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:13px;color:var(--mut)}
+[hidden]{display:none!important}
+.hero{background:var(--field);color:var(--fink);padding:20px 0 26px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h1{font-size:18px;margin:0}
+.st{font-size:13px;opacity:.75}
+.ynav{display:flex;align-items:center;gap:6px;margin-top:16px}
+.ynav button{width:44px;height:44px;border-radius:50%;border:1.5px solid currentColor;background:transparent;font-size:20px;line-height:1}
+.ynav b{flex:1;text-align:center;font-size:18px;text-transform:capitalize}
+.lbl{font-size:14px;margin-top:16px}
+.big{font-size:clamp(42px,12vw,68px);font-weight:700;line-height:1.05;margin:2px 0 14px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kpis div{border-top:1.5px solid currentColor;padding-top:6px}
+.kpis small{display:block;font-size:13px;opacity:.8}
+.kpis span{font-weight:600;font-size:15px}
+@media(max-width:440px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sec{padding:24px 0;border-bottom:1px solid var(--line)}
+.btn{height:52px;border-radius:14px;border:0;background:var(--ink);color:var(--bg);font-weight:600;font-size:17px;flex:1;padding:0 16px}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line);flex:0 0 auto}
+.go{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.err{color:#d23c3c;font-size:14px;min-height:20px;margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fld label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.fld input,.fld select{height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px;width:100%}
+.fld.w{grid-column:1/-1}
+.fld.eur input{font:600 20px "Space Grotesk",system-ui,sans-serif}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-top:1px solid var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{height:64px;border:0;background:transparent;font-weight:600;font-size:16px;color:var(--mut)}
+.tabs button[aria-selected=true]{color:var(--ink);box-shadow:inset 0 3px 0 var(--ink)}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 6px 24px #0004;max-width:92vw;z-index:6}
+.toast button{height:40px;border:0;border-radius:10px;background:var(--mint);color:#0b0b0b;font-weight:600;padding:0 14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===================== TURNOS ===================== -->
+<div id="vTurnos">
+<style>
+.today{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.today .btn{background:var(--fink);color:var(--field);min-width:140px}
+.today .btn.alt{background:transparent;color:var(--fink);border-color:currentColor}
+.tmsg{font-size:14px;margin-top:10px;min-height:21px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .h{text-align:center;font-size:13px;color:var(--mut);padding:4px 0}
+.cal button{aspect-ratio:1/1.1;border:0;border-radius:10px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px;font-size:15px}
+.cal button small{font-size:11px;line-height:1.1;white-space:nowrap}
+.cal button.w{background:var(--ink);color:var(--bg)}
+.cal button.f{background:var(--mint);color:#0b0b0b}
+.cal button.now{outline:2.5px solid var(--ink);outline-offset:1px}
+.cal button.sel{outline:2.5px dashed #d23c3c;outline-offset:1px}
+.leg2{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;margin-top:10px;color:var(--mut)}
+.leg2 i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.ed{margin-top:18px;border:1.5px solid var(--ink);border-radius:16px;padding:16px}
+.ed h3{margin:0 0 12px;font:600 18px "Space Grotesk",system-ui,sans-serif;text-transform:capitalize}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0}
+.seg span{display:flex;align-items:center;justify-content:center;height:46px;border-radius:12px;border:1.5px solid var(--line);font-weight:600}
+.seg input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg input:focus-visible+span{outline:3px solid var(--mint)}
+.link{background:transparent;border:0;text-decoration:underline;padding:10px 0;font-size:15px}
+.sum{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0}
+.sum div{padding:10px 0;border-bottom:1px solid var(--line)}
+.sum div:nth-child(even){text-align:right;font-weight:600}
+</style>
+<section class="hero"><div class="wrap">
+<div class="top"><h1>Mis turnos</h1><span class="st" id="st1"></span></div>
+<div class="today" id="today">
+<button class="btn" type="button" id="inBtn">Fichar entrada</button>
+<button class="btn" type="button" id="outBtn">Fichar salida</button>
+<button class="btn alt" type="button" id="offBtn">Hoy es fiesta</button>
+</div>
+<div class="tmsg" id="tmsg"></div>
+<div class="ynav"><button id="mPrev" aria-label="Mes anterior">‹</button><b id="mName"></b><button id="mNext" aria-label="Mes siguiente">›</button></div>
+<div class="lbl">Horas trabajadas en el mes</div>
+<div class="big num" id="hTot">0 h</div>
+<div class="kpis">
+<div><small>Días trabajados</small><span class="num" id="kW">0</span></div>
+<div><small>Días de fiesta</small><span class="num" id="kF">0</span></div>
+<div><small>Media por día</small><span class="num" id="kAvg">—</span></div>
+<div><small>Sin apuntar</small><span class="num" id="kNo">0</span></div>
+</div>
+</div></section>
+
+<section class="sec"><div class="wrap">
+<h2>Calendario</h2>
+<p class="note">Toca un día para apuntar la entrada y la salida, o marcarlo como fiesta.</p>
+<div class="cal" id="cal"></div>
+<div class="leg2"><span><i style="background:var(--ink)"></i>Trabajado (horas)</span><span><i style="background:var(--mint)"></i>Fiesta</span><span><i style="background:var(--card);border:1px solid var(--line)"></i>Sin apuntar</span></div>
+<form class="ed" id="ed" hidden autocomplete="off">
+<h3 id="edTitle"></h3>
+<div class="seg" role="radiogroup" aria-label="Tipo de día">
+<label><input type="radio" name="dt" value="w" checked><span>Trabajado</span></label>
+<label><input type="radio" name="dt" value="f"><span>Fiesta</span></label>
+</div>
+<div id="edWork">
+<div class="grid">
+<div class="fld"><label for="i1">Entrada</label><input type="time" id="i1"></div>
+<div class="fld"><label for="o1">Salida</label><input type="time" id="o1"></div>
+</div>
+<div class="grid" id="t2" hidden style="margin-top:10px">
+<div class="fld"><label for="i2">Entrada (2º turno)</label><input type="time" id="i2"></div>
+<div class="fld"><label for="o2">Salida (2º turno)</label><input type="time" id="o2"></div>
+</div>
+<button type="button" class="link" id="t2Btn">+ Turno partido</button>
+<p class="note" style="margin:0">Si sales después de medianoche, pon la hora tal cual (por ejemplo 01:30): se cuenta bien.</p>
+</div>
+<div class="fld w" style="margin-top:10px"><label for="dn">Nota (opcional)</label><input id="dn" maxlength="60" placeholder="p. ej. cubrí a un compañero"></div>
+<div class="err" id="edErr"></div>
+<div class="go"><button class="btn alt" type="button" id="edDel">Borrar día</button><button class="btn alt" type="button" id="edClose">Cerrar</button><button class="btn" type="submit">Guardar</button></div>
+</form>
+</div></section>
+
+<section class="sec"><div class="wrap">
+<h2 id="sumTitle">Resumen del mes</h2>
+<div class="sum" id="sum"></div>
+<div class="go"><button class="btn alt" type="button" id="sumCopy">Copiar resumen del mes</button></div>
+<p class="note" id="sumMsg"></p>
+</div></section>
+</div>
+
+<!-- ===================== INGRESOS ===================== -->
+<div id="vIngresos" hidden>
+<style>
+.months{margin-top:20px}
+.mo{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:14px;height:24px}
+.mo .t{height:12px;display:flex;border-radius:3px;overflow:hidden}
+.mo .t i{display:block;height:100%}
+.mo .s{background:currentColor}
+.mo .p{background:repeating-linear-gradient(45deg,currentColor 0 2px,transparent 2px 5px)}
+.mo .e{background:currentColor;opacity:.35}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;margin-top:8px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.empty{color:var(--mut);font-size:15px}
+.it{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.ib{flex:1;display:flex;align-items:center;gap:10px;text-align:left;background:transparent;border:0;padding:12px 0;min-height:60px}
+.ib .w{flex:1}
+.ib .w b{display:block;font-weight:600;text-transform:capitalize}
+.ib .w small{display:block;color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+.ib .a{font-weight:600}
+.del{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);font-size:18px;flex:none}
+.yr{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;font-size:15px}
+.yr .t{height:14px;background:var(--card);border-radius:4px;overflow:hidden}
+.yr .t i{display:block;height:100%;background:var(--ink);border-radius:4px}
+.yr small{grid-column:2/-1;color:var(--mut);font-size:13px;margin-top:-6px}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:24px 0 40px}
+</style>
+<section class="hero"><div class="wrap">
+<div class="top"><h1>Mis ingresos</h1><span class="st" id="st2"></span></div>
+<div class="ynav"><button id="prev" aria-label="Año anterior">‹</button><b id="yname"></b><button id="next" aria-label="Año siguiente">›</button></div>
+<div class="lbl">Total del año (salario + propinas + extras)</div>
+<div class="big num" id="tot">0,00 €</div>
+<div class="kpis">
+<div><small>Salario</small><span class="num" id="kSal">0</span></div>
+<div><small>Propinas</small><span class="num" id="kProp">0</span></div>
+<div><small>Pagos extras</small><span class="num" id="kExt">0</span></div>
+<div><small>Días de fiesta</small><span class="num" id="kDias">0</span></div>
+</div>
+<div class="months" id="months"></div>
+<div class="leg"><span><i style="background:currentColor"></i>Salario</span><span><i style="background:repeating-linear-gradient(45deg,currentColor 0 2px,transparent 2px 5px)"></i>Propinas</span><span><i style="background:currentColor;opacity:.35"></i>Extras</span></div>
+</div></section>
+
+<section class="sec"><div class="wrap">
+<h2 id="ftitle">Apuntar un mes</h2>
+<form id="f" autocomplete="off">
+<div class="grid">
+<div class="fld"><label for="fm">Mes</label><select id="fm"></select></div>
+<div class="fld"><label for="fy">Año</label><input id="fy" inputmode="numeric" maxlength="4"></div>
+<div class="fld w"><label for="fl">Detalle (opcional)</label><input id="fl" maxlength="40" placeholder="p. ej. vacaciones, baja, media jornada"></div>
+<div class="fld eur"><label for="fs">Salario €</label><input id="fs" inputmode="decimal" placeholder="0,00"></div>
+<div class="fld eur"><label for="fp">Propina €</label><input id="fp" inputmode="decimal" placeholder="0,00"></div>
+<div class="fld"><label for="fd">Días de fiesta</label><input id="fd" inputmode="numeric" placeholder="0"></div>
+<div class="fld eur"><label for="fe">Pagos extras €</label><input id="fe" inputmode="decimal" placeholder="0,00"></div>
+<div class="fld w"><label for="fn">Motivo del extra (opcional)</label><input id="fn" maxlength="40" placeholder="p. ej. extra verano, declaración de la renta"></div>
+</div>
+<p class="note" id="fdHint"></p>
+<div class="err" id="err"></div>
+<div class="go"><button class="btn alt" type="button" id="cancel" hidden>Cancelar</button><button class="btn" type="submit" id="save">Añadir</button></div>
+</form>
+</div></section>
+<section class="sec"><div class="wrap"><h2>Meses apuntados</h2><p class="note">Toca un mes para corregirlo.</p><div id="list"></div></div></section>
+<section class="sec"><div class="wrap"><h2>Año contra año</h2><div id="years"></div></div></section>
+</div>
+
+<div class="wrap"><div class="tools" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:24px 0 24px">
+<button class="btn alt" type="button" id="csv">Copiar ingresos del año (para Excel)</button>
+<button class="btn alt" type="button" id="bk">Guardar copia de seguridad</button>
+<button class="btn alt" type="button" id="rs">Recuperar copia</button><input type="file" id="rsFile" accept=".json,application/json,text/plain" hidden>
+<span class="note" id="cmsg"></span>
+<p class="note">Tus datos se guardan solo en este iPhone. Haz una copia de seguridad de vez en cuando y guárdala en Archivos o en Drive. La copia de seguridad incluye turnos e ingresos: guárdala en Drive de vez en cuando.</p>
+</div></div>
+
+<div class="toast" id="toast" hidden><span id="tmsg2"></span><button type="button" id="undo">Deshacer</button></div>
+<nav class="tabs" role="tablist"><button type="button" role="tab" id="tabT" aria-selected="true">Turnos</button><button type="button" role="tab" id="tabI" aria-selected="false">Ingresos</button></nav>
+
+<script type="application/json" id="data">{"updated":0,"rows":[],"days":{}}</script>
+<script>
+{
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const fmt0=n=>Math.round(n).toLocaleString('es-ES')+' €';
+const pad=n=>String(n).padStart(2,'0');
+const tot=r=>r.sal+r.prop+r.ext;
+const parse=v=>{let s=String(v).trim().replace(/\s|€/g,'');if(!s)return 0;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=parseFloat(s);return isNaN(n)?NaN:Math.round(n*100)/100};
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hhmm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const toMin=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m?(+m[1])*60+(+m[2]):null};
+const fmtH=min=>{const h=Math.floor(min/60),m=min%60;return h+' h'+(m?' '+pad(m)+' min':'')};
+const shortH=min=>{const h=Math.floor(min/60),m=min%60;return h+':'+pad(m)};
+const TIME=/^\d{2}:\d{2}$/;
+
+// ---------- estado ----------
+let state;
+try{state=JSON.parse($('data').textContent)}catch(e){state={updated:0,rows:[]}}
+try{const l=JSON.parse(localStorage.getItem('mis-ingresos-v2')||'null');if(l&&Array.isArray(l.rows)&&l.updated>state.updated)state=l}catch(e){}
+if(!Array.isArray(state.rows))state.rows=[];
+if(!state.days||typeof state.days!=='object')state.days={};
+
+function save(){
+ state.updated=Date.now();
+ let ok=true;try{localStorage.setItem('mis-ingresos-v2',JSON.stringify(state))}catch(e){ok=false}
+ $('st1').textContent=$('st2').textContent=ok?'Guardado en este móvil':'No se pudo guardar';
+}
+const copyText=async(t,el)=>{if(window.Android){Android.copy(t);el.textContent='Copiado.';return}try{await navigator.clipboard.writeText(t);el.textContent='Copiado.'}catch(e){el.textContent='No se pudo copiar aquí.'}};
+
+// ---------- turnos ----------
+const now=new Date();
+let cm={y:now.getFullYear(),m:now.getMonth()+1}, selDay=null;
+const dayMin=d=>{if(!d||d.t!=='w')return 0;return (d.s||[]).reduce((a,[i,o])=>{const x=toMin(i),y=toMin(o);if(x==null||y==null)return a;return a+((y-x+1440)%1440)},0)};
+const isOpen=d=>d&&d.t==='w'&&(d.s||[]).some(([i,o])=>i&&!o);
+
+function monthStats(y,m){
+ const n=new Date(y,m,0).getDate();let w=0,f=0,min=0,split=0,no=0;const tday=ds(new Date());
+ for(let d=1;d<=n;d++){const k=y+'-'+pad(m)+'-'+pad(d),r=state.days[k];
+  if(r&&r.t==='w'){w++;min+=dayMin(r);if((r.s||[]).filter(s=>s[0]).length>1)split++}
+  else if(r&&r.t==='f')f++;
+  else if(k<=tday)no++}
+ return {n,w,f,min,split,no};
+}
+
+function renderTurnos(){
+ const {y,m}=cm;$('mName').textContent=MESES[m-1]+' '+y;
+ const s=monthStats(y,m);
+ $('hTot').textContent=fmtH(s.min);$('kW').textContent=s.w;$('kF').textContent=s.f;
+ $('kAvg').textContent=s.w?fmtH(Math.round(s.min/s.w)):'—';$('kNo').textContent=s.no;
+ const off=(new Date(y,m-1,1).getDay()+6)%7,tday=ds(new Date());
+ let h=['L','M','X','J','V','S','D'].map(x=>`<div class="h">${x}</div>`).join('')+'<div></div>'.repeat(off);
+ for(let d=1;d<=s.n;d++){const k=y+'-'+pad(m)+'-'+pad(d),r=state.days[k];
+  let cls='',sub='';
+  if(r&&r.t==='w'){cls='w';sub=isOpen(r)?'en curso':shortH(dayMin(r))}
+  else if(r&&r.t==='f'){cls='f';sub='fiesta'}
+  if(k===tday)cls+=' now';if(k===selDay)cls+=' sel';
+  h+=`<button type="button" class="${cls}" data-d="${k}" aria-label="Día ${d}${sub?', '+sub:''}">${d}<small>${sub||'&nbsp;'}</small></button>`}
+ $('cal').innerHTML=h;
+ $('sumTitle').textContent='Resumen de '+MESES[m-1];
+ const rows=[['Días trabajados',s.w],['Días de fiesta',s.f],['Horas trabajadas',fmtH(s.min)],['Media por día trabajado',s.w?fmtH(Math.round(s.min/s.w)):'—'],['Días con turno partido',s.split],['Días sin apuntar (hasta hoy)',s.no]];
+ $('sum').innerHTML=rows.map(([a,b])=>`<div>${a}</div><div class="num">${esc(b)}</div>`).join('');
+ const t=state.days[tday];
+ $('offBtn').textContent=t&&t.t==='f'?'Quitar fiesta de hoy':'Hoy es fiesta';
+}
+
+function flash(t){$('tmsg').textContent=t}
+$('inBtn').addEventListener('click',()=>{
+ const n=new Date(),k=ds(n);let d=state.days[k];
+ if(isOpen(d)){flash('Ya tienes una entrada abierta hoy. Ficha la salida.');return}
+ if(!d||d.t!=='w')d=state.days[k]={t:'w',s:[],note:(d&&d.note)||''};
+ if(d.s.length>=2){flash('Ya tienes dos turnos hoy. Corrige en el calendario si hace falta.');return}
+ d.s.push([hhmm(n),'']);save();cm={y:n.getFullYear(),m:n.getMonth()+1};renderTurnos();flash('Entrada fichada a las '+hhmm(n)+'.');
+});
+$('outBtn').addEventListener('click',()=>{
+ const n=new Date(),y=new Date(n);y.setDate(n.getDate()-1);
+ for(const k of [ds(n),ds(y)]){const d=state.days[k];if(isOpen(d)){const s=d.s.find(x=>x[0]&&!x[1]);s[1]=hhmm(n);save();renderTurnos();flash('Salida fichada a las '+hhmm(n)+'. Hoy: '+fmtH(dayMin(d))+'.');return}}
+ flash('No hay ninguna entrada abierta. Ficha primero la entrada.');
+});
+$('offBtn').addEventListener('click',()=>{
+ const k=ds(new Date()),d=state.days[k];
+ if(d&&d.t==='f'){delete state.days[k];flash('Quitada la fiesta de hoy.')}
+ else{if(d&&d.t==='w'&&(d.s||[]).length){flash('Hoy ya tienes horas apuntadas. Cámbialo desde el calendario.');return}state.days[k]={t:'f',s:[],note:''};flash('Hoy marcado como fiesta. ¡Descansa!')}
+ save();renderTurnos();
+});
+$('mPrev').addEventListener('click',()=>{cm.m--;if(cm.m<1){cm.m=12;cm.y--}closeEd();renderTurnos()});
+$('mNext').addEventListener('click',()=>{cm.m++;if(cm.m>12){cm.m=1;cm.y++}closeEd();renderTurnos()});
+
+function setType(t){document.querySelector(`input[name="dt"][value="${t}"]`).checked=true;$('edWork').hidden=t!=='w'}
+function openEd(k){
+ selDay=k;const d=state.days[k]||{t:'w',s:[],note:''};
+ const dt=new Date(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10));
+ $('edTitle').textContent=DIAS[dt.getDay()]+' '+dt.getDate()+' de '+MESES[dt.getMonth()];
+ setType(d.t==='f'?'f':'w');
+ const s=d.s||[];$('i1').value=s[0]?.[0]||'';$('o1').value=s[0]?.[1]||'';$('i2').value=s[1]?.[0]||'';$('o2').value=s[1]?.[1]||'';
+ $('t2').hidden=!s[1];$('t2Btn').hidden=!!s[1];$('dn').value=d.note||'';$('edErr').textContent='';$('edDel').hidden=!state.days[k];
+ $('ed').hidden=false;renderTurnos();$('ed').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function closeEd(){selDay=null;$('ed').hidden=true}
+$('cal').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)openEd(b.dataset.d)});
+document.querySelectorAll('input[name="dt"]').forEach(r=>r.addEventListener('change',()=>setType(r.value)));
+$('t2Btn').addEventListener('click',()=>{$('t2').hidden=false;$('t2Btn').hidden=true;$('i2').focus()});
+$('edClose').addEventListener('click',()=>{closeEd();renderTurnos()});
+$('edDel').addEventListener('click',()=>{if(!selDay)return;const k=selDay,old=state.days[k];delete state.days[k];closeEd();save();renderTurnos();
+ showUndo('Borrado el día '+(+k.slice(8,10)),()=>{state.days[k]=old;save();renderTurnos()})});
+$('ed').addEventListener('submit',ev=>{
+ ev.preventDefault();if(!selDay)return;
+ const t=document.querySelector('input[name="dt"]:checked').value,note=$('dn').value.trim().slice(0,60);
+ if(t==='f'){state.days[selDay]={t:'f',s:[],note}}
+ else{
+  const s=[[$('i1').value,$('o1').value]];if(!$('t2').hidden&&($('i2').value||$('o2').value))s.push([$('i2').value,$('o2').value]);
+  if(!s[0][0]){$('edErr').textContent='Pon al menos la hora de entrada.';return}
+  if(s.some(([i,o])=>!i&&o)){$('edErr').textContent='Falta la hora de entrada del segundo turno.';return}
+  state.days[selDay]={t:'w',s,note};
+ }
+ closeEd();save();renderTurnos();
+});
+$('sumCopy').addEventListener('click',()=>{
+ const {y,m}=cm,s=monthStats(y,m);
+ let t='Resumen de '+MESES[m-1]+' '+y+'\nDías trabajados: '+s.w+'\nDías de fiesta: '+s.f+'\nHoras trabajadas: '+fmtH(s.min)+'\n\n';
+ for(let d=1;d<=s.n;d++){const k=y+'-'+pad(m)+'-'+pad(d),r=state.days[k];if(!r)continue;
+  const dt=new Date(y,m-1,d),lab=pad(d)+'/'+pad(m)+' '+DIAS[dt.getDay()].slice(0,3);
+  t+=lab+'  '+(r.t==='f'?'Fiesta':r.s.map(([i,o])=>i+'-'+(o||'?')).join(' y ')+' ('+fmtH(dayMin(r))+')')+(r.note?'  · '+r.note:'')+'\n'}
+ copyText(t,$('sumMsg'));
+});
+
+// ---------- ingresos ----------
+let year=now.getFullYear(),editing=null;
+$('fm').innerHTML=MESES.map((m,i)=>`<option value="${i+1}">${m[0].toUpperCase()+m.slice(1)}</option>`).join('');
+function fdHint(){const y=parseInt($('fy').value,10),m=+$('fm').value;if(!(y>2000))return $('fdHint').textContent='';const s=monthStats(y,m);
+ $('fdHint').textContent=(s.w||s.f)?`Según tus turnos de ${MESES[m-1]}: ${s.f} días de fiesta, ${s.w} trabajados, ${fmtH(s.min)}.`:''}
+$('fm').addEventListener('change',fdHint);$('fy').addEventListener('input',fdHint);
+function resetForm(){editing=null;['fl','fs','fp','fd','fe','fn'].forEach(i=>$(i).value='');$('fm').value=String(now.getMonth()+1);$('fy').value=String(year);
+ $('ftitle').textContent='Apuntar un mes';$('save').textContent='Añadir';$('cancel').hidden=true;$('err').textContent='';fdHint()}
+function renderIngresos(){
+ $('yname').textContent=year;
+ const rs=state.rows.filter(r=>r.y===year).sort((a,b)=>a.m-b.m||String(a.id).localeCompare(String(b.id)));
+ const S=k=>rs.reduce((s,r)=>s+r[k],0);
+ $('tot').textContent=fmt(S('sal')+S('prop')+S('ext'));
+ $('kSal').textContent=fmt0(S('sal'));$('kProp').textContent=fmt0(S('prop'));$('kExt').textContent=fmt0(S('ext'));$('kDias').textContent=S('dias');
+ const per=MESES.map((_,i)=>{const m=rs.filter(r=>r.m===i+1);return {s:m.reduce((a,r)=>a+r.sal,0),p:m.reduce((a,r)=>a+r.prop,0),e:m.reduce((a,r)=>a+r.ext,0)}});
+ const mx=Math.max(1,...per.map(x=>x.s+x.p+x.e));
+ $('months').innerHTML=per.map((x,i)=>{const t=x.s+x.p+x.e,w=v=>(v/mx*100).toFixed(2)+'%';
+  return `<div class="mo"><span>${MESES[i].slice(0,3)}</span><span class="t"><i class="s" style="width:${w(x.s)}"></i><i class="p" style="width:${w(x.p)}"></i><i class="e" style="width:${w(x.e)}"></i></span><span class="num">${t?fmt0(t):'—'}</span></div>`}).join('');
+ $('list').innerHTML=rs.length?rs.map(r=>{const bits=[];if(r.prop)bits.push('propina '+fmt(r.prop));if(r.ext)bits.push('extra '+fmt(r.ext)+(r.extNote?' ('+r.extNote+')':''));if(r.dias)bits.push(r.dias+' días de fiesta');
+  return `<div class="it"><button type="button" class="ib" data-ed="${esc(r.id)}"><span class="w"><b>${esc(MESES[r.m-1])}${r.label?' · '+esc(r.label):''}</b><small>${esc('salario '+fmt(r.sal)+(bits.length?' · '+bits.join(' · '):''))}</small></span><span class="a num">${fmt(tot(r))}</span></button><button type="button" class="del" data-del="${esc(r.id)}" aria-label="Borrar">×</button></div>`}).join('')
+  :'<p class="empty">Nada apuntado en '+year+'. Usa el formulario de arriba.</p>';
+ const ys=[...new Set(state.rows.map(r=>r.y))].sort((a,b)=>b-a);
+ const yt=ys.map(y=>{const r=state.rows.filter(x=>x.y===y);return {y,t:r.reduce((s,x)=>s+tot(x),0),p:r.reduce((s,x)=>s+x.prop,0),d:r.reduce((s,x)=>s+x.dias,0)}});
+ const ymx=Math.max(1,...yt.map(x=>x.t));
+ $('years').innerHTML=yt.length?yt.map(x=>`<div class="yr"><b>${x.y}</b><span class="t"><i style="width:${(x.t/ymx*100).toFixed(1)}%"></i></span><span class="num">${fmt0(x.t)}</span><small>${fmt0(x.p)} en propinas · ${x.d} días de fiesta</small></div>`).join(''):'<p class="empty">Sin datos todavía.</p>';
+}
+$('f').addEventListener('submit',ev=>{
+ ev.preventDefault();
+ const y=parseInt($('fy').value,10),m=+$('fm').value,sal=parse($('fs').value),prop=parse($('fp').value),ext=parse($('fe').value),dias=parseInt($('fd').value||'0',10);
+ if(!(y>=2000&&y<=2100)){$('err').textContent='Pon un año válido.';return}
+ if([sal,prop,ext].some(isNaN)||isNaN(dias)||sal<0||prop<0||ext<0||dias<0){$('err').textContent='Revisa las cantidades: solo números.';return}
+ if(!sal&&!prop&&!ext&&!dias){$('err').textContent='Escribe al menos una cantidad.';return}
+ const r={y,m,label:$('fl').value.trim().slice(0,40),sal,prop,dias,ext,extNote:$('fn').value.trim().slice(0,40)};
+ if(editing){const e=state.rows.find(x=>x.id===editing);if(e)Object.assign(e,r)}else state.rows.push({id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),...r});
+ year=y;resetForm();renderIngresos();save();
+});
+$('cancel').addEventListener('click',resetForm);
+$('list').addEventListener('click',ev=>{
+ const d=ev.target.closest('[data-del]'),ed=ev.target.closest('[data-ed]');
+ if(d){const i=state.rows.findIndex(x=>x.id===d.dataset.del);if(i<0)return;const rem=state.rows.splice(i,1)[0];renderIngresos();save();
+  showUndo('Borrado: '+MESES[rem.m-1]+' '+rem.y,()=>{state.rows.push(rem);renderIngresos();save()})}
+ else if(ed){const r=state.rows.find(x=>x.id===ed.dataset.ed);if(!r)return;editing=r.id;$('fm').value=String(r.m);$('fy').value=String(r.y);$('fl').value=r.label||'';
+  const f=v=>v?v.toFixed(2).replace('.',','):'';$('fs').value=f(r.sal);$('fp').value=f(r.prop);$('fe').value=f(r.ext);$('fd').value=r.dias?String(r.dias):'';$('fn').value=r.extNote||'';
+  $('ftitle').textContent='Corregir '+MESES[r.m-1]+' '+r.y;$('save').textContent='Guardar cambios';$('cancel').hidden=false;fdHint();$('f').scrollIntoView({behavior:'smooth',block:'start'})}
+});
+$('prev').addEventListener('click',()=>{year--;$('fy').value=String(year);fdHint();renderIngresos()});
+$('next').addEventListener('click',()=>{year++;$('fy').value=String(year);fdHint();renderIngresos()});
+$('csv').addEventListener('click',()=>{
+ const rs=state.rows.filter(r=>r.y===year).sort((a,b)=>a.m-b.m),n=v=>v.toFixed(2).replace('.',',');
+ const t='Mes;Detalle;Salario;Propina;Días de fiesta;Pagos extras;Motivo extra;Total\n'+rs.map(r=>[MESES[r.m-1],'"'+(r.label||'').replace(/"/g,'""')+'"',n(r.sal),n(r.prop),r.dias,n(r.ext),'"'+(r.extNote||'').replace(/"/g,'""')+'"',n(tot(r))].join(';')).join('\n');
+ copyText(t,$('cmsg'));
+});
+
+// ---------- comunes ----------
+let undoFn=null,undoT=null;
+function showUndo(msg,fn){undoFn=fn;$('tmsg2').textContent=msg;$('toast').hidden=false;clearTimeout(undoT);undoT=setTimeout(()=>{$('toast').hidden=true;undoFn=null},6000)}
+$('undo').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('toast').hidden=true});
+function tab(t){$('vTurnos').hidden=t!=='t';$('vIngresos').hidden=t!=='i';$('tabT').setAttribute('aria-selected',t==='t');$('tabI').setAttribute('aria-selected',t==='i');
+ $('csv').hidden=t!=='i';try{localStorage.setItem('mis-ingresos-tab',t)}catch(e){};window.scrollTo(0,0)}
+$('tabT').addEventListener('click',()=>tab('t'));$('tabI').addEventListener('click',()=>{fdHint();tab('i')});
+$('bk').addEventListener('click',async()=>{const n='mis-ingresos-'+ds(new Date())+'.json',txt=JSON.stringify(state);if(window.Android){Android.saveBackup(txt,n);return}
+ const file=new File([txt],n,{type:'application/json'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Copia de Mis ingresos'});$('cmsg').textContent='Copia creada. Guárdala en Archivos o en Drive.';return}}catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);$('cmsg').textContent='Copia descargada.'});
+$('rs').addEventListener('click',()=>{if(window.Android){Android.openBackup();return}$('rsFile').value='';$('rsFile').click()});
+$('rsFile').addEventListener('change',()=>{const f=$('rsFile').files[0];if(!f)return;const r=new FileReader();r.onload=()=>window.restoreBackup(String(r.result));r.onerror=()=>{$('cmsg').textContent='No se pudo leer el archivo.'};r.readAsText(f)});
+window.restoreBackup=txt=>{try{const d=JSON.parse(txt);if(!d||!Array.isArray(d.rows))throw 0;
+ if(!d.rows.every(r=>r&&Number.isInteger(r.y)&&r.m>=1&&r.m<=12&&[r.sal,r.prop,r.ext,r.dias].every(v=>typeof v==='number')))throw 0;
+ d.rows.forEach(r=>{r.id=String(r.id||('r'+Math.random().toString(36).slice(2,8)));r.label=String(r.label||'').slice(0,40);r.extNote=String(r.extNote||'').slice(0,40)});
+ const days={};if(d.days&&typeof d.days==='object')for(const[k,v]of Object.entries(d.days)){if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||!v||(v.t!=='w'&&v.t!=='f'))continue;
+  const s=Array.isArray(v.s)?v.s.filter(x=>Array.isArray(x)).slice(0,2).map(([i,o])=>[TIME.test(i)?i:'',TIME.test(o)?o:'']):[];days[k]={t:v.t,s,note:String(v.note||'').slice(0,60)}}
+ state={updated:0,rows:d.rows,days};save();renderIngresos();renderTurnos();$('cmsg').textContent='Copia recuperada: '+d.rows.length+' meses y '+Object.keys(days).length+' días de turnos.'}
+ catch(e){$('cmsg').textContent='Ese archivo no es una copia de Mis ingresos.'}};
+
+resetForm();renderIngresos();renderTurnos();
+let t0='t';try{t0=localStorage.getItem('mis-ingresos-tab')||'t'}catch(e){}tab(t0==='i'?'i':'t');
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+$('st1').textContent=$('st2').textContent='Guardado en este móvil';
+}
+</script>
+</body>
+</html>
